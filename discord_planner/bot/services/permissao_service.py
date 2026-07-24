@@ -87,10 +87,7 @@ class PermissaoService:
         return membro is not None and self.usuario_pode(membro, acao)
 
     def mensagem_negada(self, acao: AcaoPermissao) -> str:
-        return (
-            "❌ Você não possui permissão para esta ação. "
-            f"Permissão necessária: `{acao.value}`."
-        )
+        return f"❌ Você não possui permissão para esta ação. Permissão necessária: `{acao.value}`."
 
     def perfil_usuario(self, usuario: Any) -> str:
         if not self.controle_configurado:
@@ -115,9 +112,7 @@ class PermissaoService:
             return "Sem acesso"
         return self.perfil_usuario(membro)
 
-    async def _membro_da_interacao(
-        self, interaction: discord.Interaction
-    ) -> discord.Member | None:
+    async def _membro_da_interacao(self, interaction: discord.Interaction) -> discord.Member | None:
         if interaction.guild is None:
             logger.warning(
                 "Tentativa de validar cargo fora de servidor: usuario=%s",

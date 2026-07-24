@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import discord
 from discord import app_commands
@@ -37,10 +36,7 @@ async def handle_app_command_error(
     elif isinstance(error, app_commands.CommandOnCooldown):
         message = f"⏳ Aguarde {error.retry_after:.1f}s antes de tentar novamente."
     else:
-        message = (
-            "❌ Ocorreu um erro inesperado. "
-            f"Código para suporte: `{correlation_id}`."
-        )
+        message = f"❌ Ocorreu um erro inesperado. Código para suporte: `{correlation_id}`."
         logger.exception(
             "Erro não tratado em comando=%s usuario=%s",
             getattr(interaction.command, "qualified_name", "desconhecido"),

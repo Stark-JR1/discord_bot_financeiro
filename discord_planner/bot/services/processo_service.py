@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
-from typing import Any
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -96,7 +95,7 @@ class ProcessoService:
         if self.processos.rc_exists(rc):
             raise RegraNegocioError(f"A RC {rc} já está cadastrada.")
 
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         codigo = self._gerar_codigo(momento.year)
         processo = Processo(
             codigo_processo=codigo,
@@ -107,6 +106,7 @@ class ProcessoService:
             observacao=observacao.strip() if observacao and observacao.strip() else None,
             status=StatusProcesso.AGUARDANDO_APROVACAO_RC,
             data_cadastro=momento,
+            status_atualizado_em=momento,
             criado_por_id=usuario.id,
             criado_por_nome=usuario.nome,
             atualizado_por_id=usuario.id,
@@ -206,7 +206,7 @@ class ProcessoService:
         if not mudancas:
             raise RegraNegocioError("Nenhuma alteração foi informada.")
 
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         processo.atualizado_por_id = usuario.id
         processo.atualizado_por_nome = usuario.nome
         processo.updated_at = momento
@@ -238,7 +238,7 @@ class ProcessoService:
         processo = self.obter(referencia)
         if processo.status != StatusProcesso.AGUARDANDO_APROVACAO_RC:
             raise RegraNegocioError("Esta RC não está aguardando aprovação.")
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         anterior = processo.status
         processo.status = StatusProcesso.AGUARDANDO_GERACAO_PC
         processo.data_aprovacao_rc = momento
@@ -266,7 +266,7 @@ class ProcessoService:
         pc = _normalize_identifier(numero_pc, "PC")
         if self.processos.pc_exists(pc, exclude_id=processo.id):
             raise RegraNegocioError(f"A PC {pc} já está cadastrada.")
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         anterior = processo.status
         processo.numero_pc = pc
         processo.status = StatusProcesso.PC_REGISTRADA
@@ -291,7 +291,7 @@ class ProcessoService:
         processo = self.obter(referencia)
         if processo.status != StatusProcesso.PC_REGISTRADA or not processo.numero_pc:
             raise RegraNegocioError("O processo somente pode ser concluído após registrar a PC.")
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         anterior = processo.status
         processo.status = StatusProcesso.CONCLUIDO
         processo.data_conclusao = momento
@@ -319,7 +319,7 @@ class ProcessoService:
         motivo_limpo = motivo.strip()
         if not motivo_limpo:
             raise RegraNegocioError("O motivo do cancelamento é obrigatório.")
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         anterior = processo.status
         processo.status = StatusProcesso.CANCELADO
         processo.data_cancelamento = momento
@@ -349,9 +349,7 @@ class ProcessoService:
 
     def _garantir_editavel(self, processo: Processo) -> None:
         if processo.status in {StatusProcesso.CONCLUIDO, StatusProcesso.CANCELADO}:
-            raise RegraNegocioError(
-                "Processos concluídos ou cancelados não podem ser editados."
-            )
+            raise RegraNegocioError("Processos concluídos ou cancelados não podem ser editados.")
 
     def _registrar_historico(
         self,
@@ -389,6 +387,7 @@ class ProcessoService:
         processo.atualizado_por_id = usuario.id
         processo.atualizado_por_nome = usuario.nome
         processo.updated_at = momento
+        processo.status_atualizado_em = momento
         try:
             self.processos.save(processo)
             self._registrar_historico(

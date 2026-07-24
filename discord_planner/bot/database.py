@@ -34,6 +34,7 @@ def build_engine(database_url: str | None = None) -> Engine:
     engine = create_engine(url, future=True, connect_args=connect_args)
 
     if url.startswith("sqlite"):
+
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection, _connection_record) -> None:
             cursor = dbapi_connection.cursor()
@@ -61,6 +62,9 @@ def get_session() -> Generator[Session, None, None]:
 
 
 def init_db(target_engine: Engine | None = None) -> None:
+    from bot.database_migrations import run_migrations
     from bot.models import Configuracao, HistoricoProcesso, Processo  # noqa: F401
 
-    Base.metadata.create_all(bind=target_engine or engine)
+    database_engine = target_engine or engine
+    Base.metadata.create_all(bind=database_engine)
+    run_migrations(database_engine)

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import Boolean, DateTime, Enum, Index, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from bot.database import Base
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Processo(Base):
@@ -50,6 +50,7 @@ class Processo(Base):
     data_registro_pc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     data_conclusao: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     data_cancelamento: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status_atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     motivo_cancelamento: Mapped[str | None] = mapped_column(Text)
 
     criado_por_id: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -67,7 +68,7 @@ class Processo(Base):
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
 
-    historicos: Mapped[list["HistoricoProcesso"]] = relationship(
+    historicos: Mapped[list[HistoricoProcesso]] = relationship(
         back_populates="processo",
         cascade="all, delete-orphan",
         order_by="HistoricoProcesso.data_hora",

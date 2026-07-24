@@ -23,39 +23,31 @@ class ProcessoRepository:
         return self.session.get(Processo, processo_id)
 
     def get_by_codigo(self, codigo: str) -> Processo | None:
-        return self.session.scalar(
-            select(Processo).where(Processo.codigo_processo == codigo)
-        )
+        return self.session.scalar(select(Processo).where(Processo.codigo_processo == codigo))
 
     def get_by_rc(self, numero_rc: str) -> Processo | None:
-        return self.session.scalar(
-            select(Processo).where(Processo.numero_rc == numero_rc)
-        )
+        return self.session.scalar(select(Processo).where(Processo.numero_rc == numero_rc))
 
     def get_by_pc(self, numero_pc: str) -> Processo | None:
-        return self.session.scalar(
-            select(Processo).where(Processo.numero_pc == numero_pc)
-        )
+        return self.session.scalar(select(Processo).where(Processo.numero_pc == numero_pc))
 
     def rc_exists(self, numero_rc: str, exclude_id: int | None = None) -> bool:
-        stmt = select(func.count()).select_from(Processo).where(
-            Processo.numero_rc == numero_rc
-        )
+        stmt = select(func.count()).select_from(Processo).where(Processo.numero_rc == numero_rc)
         if exclude_id is not None:
             stmt = stmt.where(Processo.id != exclude_id)
         return bool(self.session.scalar(stmt))
 
     def pc_exists(self, numero_pc: str, exclude_id: int | None = None) -> bool:
-        stmt = select(func.count()).select_from(Processo).where(
-            Processo.numero_pc == numero_pc
-        )
+        stmt = select(func.count()).select_from(Processo).where(Processo.numero_pc == numero_pc)
         if exclude_id is not None:
             stmt = stmt.where(Processo.id != exclude_id)
         return bool(self.session.scalar(stmt))
 
     def count_codes_by_prefix(self, prefix: str) -> int:
-        stmt = select(func.count()).select_from(Processo).where(
-            Processo.codigo_processo.like(f"{prefix}%")
+        stmt = (
+            select(func.count())
+            .select_from(Processo)
+            .where(Processo.codigo_processo.like(f"{prefix}%"))
         )
         return int(self.session.scalar(stmt) or 0)
 

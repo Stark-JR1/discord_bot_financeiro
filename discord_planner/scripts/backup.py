@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
-from pathlib import Path
-import shutil
 import sqlite3
 import sys
+from datetime import datetime
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:

@@ -1,6 +1,3 @@
-from pathlib import Path
-import sqlite3
-
 from scripts.backup import sqlite_path_from_url
 
 

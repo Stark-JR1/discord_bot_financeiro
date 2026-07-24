@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime
 import logging
+from datetime import datetime
 
 import discord
 from discord.ext import tasks
@@ -72,7 +72,3 @@ class RelatorioDiarioTask:
     @enviar.before_loop
     async def before_enviar(self) -> None:
         await self.bot.wait_until_ready()
-
-    @enviar.error
-    async def erro_enviar(self, error: Exception) -> None:
-        logger.exception("Loop de relatório diário falhou.", exc_info=error)

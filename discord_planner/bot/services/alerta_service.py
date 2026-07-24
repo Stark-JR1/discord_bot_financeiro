@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from sqlalchemy.orm import Session
@@ -42,7 +42,7 @@ class AlertaService:
         *,
         agora: datetime | None = None,
     ) -> list[ItemAlerta]:
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         itens: list[ItemAlerta] = []
 
         for processo in self.processos.list(limit=500):
@@ -51,9 +51,11 @@ class AlertaService:
                 continue
 
             prazo_alerta, prazo_critico = limites
-            atualizado = processo.updated_at
+            # Edições administrativas não reiniciam o prazo do status.
+            # O fallback mantém compatibilidade com registros anteriores à migração.
+            atualizado = processo.status_atualizado_em or processo.updated_at
             if atualizado.tzinfo is None:
-                atualizado = atualizado.replace(tzinfo=timezone.utc)
+                atualizado = atualizado.replace(tzinfo=UTC)
             dias = max(0, (momento - atualizado).days)
 
             if self._ja_alertado_hoje(processo, momento):
@@ -77,7 +79,7 @@ class AlertaService:
         *,
         agora: datetime | None = None,
     ) -> None:
-        momento = agora or datetime.now(timezone.utc)
+        momento = agora or datetime.now(UTC)
         item.processo.ultimo_alerta_em = momento
         self.processos.save(item.processo)
         self.historicos.add(
@@ -132,5 +134,5 @@ class AlertaService:
             return False
         ultimo = processo.ultimo_alerta_em
         if ultimo.tzinfo is None:
-            ultimo = ultimo.replace(tzinfo=timezone.utc)
+            ultimo = ultimo.replace(tzinfo=UTC)
         return ultimo.astimezone(momento.tzinfo).date() == momento.date()

@@ -56,9 +56,7 @@ def processo_para_embed(processo: Processo):
             value=processo.motivo_cancelamento[:1024],
             inline=False,
         )
-    embed.set_footer(
-        text=f"Última atualização: {formatar_data_hora(processo.updated_at)}"
-    )
+    embed.set_footer(text=f"Última atualização: {formatar_data_hora(processo.updated_at)}")
     return embed
 
 
@@ -84,8 +82,7 @@ def historico_para_embed(
     linhas: list[str] = []
     for item in historicos[-15:]:
         linhas.append(
-            f"**{formatar_data_hora(item.data_hora)}** — {item.descricao}\n"
-            f"👤 {item.usuario_nome}"
+            f"**{formatar_data_hora(item.data_hora)}** — {item.descricao}\n👤 {item.usuario_nome}"
         )
     embed.add_field(
         name="Últimas movimentações",
@@ -93,7 +90,5 @@ def historico_para_embed(
         inline=False,
     )
     if len(historicos) > 15:
-        embed.set_footer(
-            text=f"Mostrando 15 de {len(historicos)} movimentações."
-        )
+        embed.set_footer(text=f"Mostrando 15 de {len(historicos)} movimentações.")
     return embed

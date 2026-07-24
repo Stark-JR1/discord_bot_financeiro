@@ -6,6 +6,7 @@ from discord.ext import commands
 
 from bot.database import SessionLocal
 from bot.services.permissao_service import AcaoPermissao, PermissaoService
+from bot.services.painel_relatorio_service import atualizar_painel_seguro
 from bot.services.processo_service import (
     ProcessoService,
     RegraNegocioError,
@@ -14,7 +15,7 @@ from bot.services.processo_service import (
 from bot.utils.embeds import historico_para_embed, processo_para_embed
 from bot.utils.enums import StatusProcesso, TipoServico
 from bot.views.confirmacao import ConfirmacaoView
-
+from bot.views.processo_detalhe import ProcessoDetalheView
 
 TIPOS = [
     app_commands.Choice(name="Hotel", value=TipoServico.HOTEL.value),
@@ -26,10 +27,7 @@ TIPOS = [
     app_commands.Choice(name="Outros", value=TipoServico.OUTROS.value),
 ]
 
-STATUS = [
-    app_commands.Choice(name=item.descricao, value=item.value)
-    for item in StatusProcesso
-]
+STATUS = [app_commands.Choice(name=item.descricao, value=item.value) for item in StatusProcesso]
 
 
 def _usuario(interaction: discord.Interaction) -> UsuarioOperacao:
@@ -102,6 +100,7 @@ class ProcessosCog(commands.Cog):
             embed=processo_para_embed(processo),
             ephemeral=True,
         )
+        await atualizar_painel_seguro(self.bot)
 
     @processo.command(name="ver", description="Consulta um processo por código, RC ou PC.")
     async def ver(self, interaction: discord.Interaction, referencia: str) -> None:
@@ -114,7 +113,11 @@ class ProcessosCog(commands.Cog):
                 await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
                 return
             embed = processo_para_embed(processo)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await interaction.response.send_message(
+            embed=embed,
+            view=ProcessoDetalheView(processo.id, interaction.user.id, self.bot),
+            ephemeral=True,
+        )
 
     @processo.command(name="listar", description="Lista processos cadastrados.")
     @app_commands.choices(status=STATUS, tipo=TIPOS)
@@ -185,6 +188,7 @@ class ProcessosCog(commands.Cog):
             embed=processo_para_embed(processo),
             ephemeral=True,
         )
+        await atualizar_painel_seguro(self.bot)
 
     @processo.command(name="historico", description="Mostra o histórico de um processo.")
     async def historico(
@@ -226,6 +230,7 @@ class ProcessosCog(commands.Cog):
             embed=embed,
             ephemeral=True,
         )
+        await atualizar_painel_seguro(self.bot)
 
     @processo.command(name="registrar-pc", description="Registra a PC vinculada à RC.")
     async def registrar_pc(
@@ -252,6 +257,7 @@ class ProcessosCog(commands.Cog):
             embed=embed,
             ephemeral=True,
         )
+        await atualizar_painel_seguro(self.bot)
 
     @processo.command(name="concluir", description="Conclui um processo com PC registrada.")
     async def concluir(

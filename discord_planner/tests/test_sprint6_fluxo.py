@@ -1,7 +1,6 @@
 from bot.services.processo_service import ProcessoService, UsuarioOperacao
 from bot.utils.enums import StatusProcesso, TipoServico
 
-
 USUARIO = UsuarioOperacao(id="1", nome="Paulo")
 
 

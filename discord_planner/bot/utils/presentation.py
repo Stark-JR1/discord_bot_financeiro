@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from bot.utils.enums import StatusProcesso
 
-
 STATUS_EMOJI = {
     StatusProcesso.AGUARDANDO_APROVACAO_RC: "🔴",
     StatusProcesso.AGUARDANDO_GERACAO_PC: "🟡",

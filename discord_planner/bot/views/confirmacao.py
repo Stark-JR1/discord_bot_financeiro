@@ -5,7 +5,6 @@ from typing import Any
 
 import discord
 
-
 CallbackConfirmacao = Callable[[discord.Interaction], Awaitable[None]]
 
 
@@ -41,7 +40,8 @@ class ConfirmacaoView(discord.ui.View):
     ) -> None:
         self.confirmado = True
         for item in self.children:
-            item.disabled = True
+            if isinstance(item, discord.ui.Button):
+                item.disabled = True
         await self.ao_confirmar(interaction)
         self.stop()
 
@@ -53,7 +53,8 @@ class ConfirmacaoView(discord.ui.View):
     ) -> None:
         self.confirmado = False
         for item in self.children:
-            item.disabled = True
+            if isinstance(item, discord.ui.Button):
+                item.disabled = True
         await interaction.response.edit_message(
             content="Operação cancelada.",
             view=self,

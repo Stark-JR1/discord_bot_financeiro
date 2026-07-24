@@ -29,9 +29,7 @@ async def validate_configured_roles(bot, settings: Settings) -> None:
     guild = await bot.fetch_guild(settings.guild_id)
     role_ids = {role.id for role in await guild.fetch_roles()}
     invalid = {
-        name: role_id
-        for name, role_id in configured_roles.items()
-        if role_id not in role_ids
+        name: role_id for name, role_id in configured_roles.items() if role_id not in role_ids
     }
     if invalid:
         details = ", ".join(f"{name}={role_id}" for name, role_id in invalid.items())
@@ -62,11 +60,14 @@ def create_bot():
             await self.load_extension("bot.cogs.relatorios")
             await self.load_extension("bot.cogs.administracao")
 
-            self.tree.on_error = handle_app_command_error
+            self.tree.error(handle_app_command_error)
             self.relatorio_diario_task = RelatorioDiarioTask(self)
             self.cobrancas_task = CobrancasTask(self)
 
             await validate_configured_roles(self, settings)
+            from bot.views.painel_relatorio import PainelRelatorioView
+
+            self.add_view(PainelRelatorioView(self))
 
             if settings.guild_id:
                 guild = discord.Object(id=settings.guild_id)

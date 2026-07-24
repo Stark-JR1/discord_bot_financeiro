@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -12,7 +12,6 @@ from bot.repositories.processo_repository import ProcessoRepository
 from bot.utils.enums import StatusProcesso
 from bot.utils.moeda import formatar_brl
 from bot.utils.presentation import status_com_emoji
-
 
 STATUS_ABERTOS = {
     StatusProcesso.AGUARDANDO_APROVACAO_RC,
@@ -52,10 +51,10 @@ class RelatorioService:
         *,
         agora: datetime | None = None,
     ) -> int:
-        momento = agora or datetime.now(timezone.utc)
-        referencia = processo.updated_at
+        momento = agora or datetime.now(UTC)
+        referencia = processo.status_atualizado_em or processo.updated_at
         if referencia.tzinfo is None:
-            referencia = referencia.replace(tzinfo=timezone.utc)
+            referencia = referencia.replace(tzinfo=UTC)
         return max(0, (momento - referencia).days)
 
     def gerar_blocos_texto(
@@ -75,9 +74,7 @@ class RelatorioService:
             StatusProcesso.AGUARDANDO_GERACAO_PC,
             StatusProcesso.PC_REGISTRADA,
         ):
-            cabecalho.append(
-                f"{status_com_emoji(status)}: **{resumo.por_status.get(status, 0)}**"
-            )
+            cabecalho.append(f"{status_com_emoji(status)}: **{resumo.por_status.get(status, 0)}**")
 
         linhas = ["\n".join(cabecalho)]
         if not resumo.processos:
@@ -85,12 +82,10 @@ class RelatorioService:
 
         for processo in resumo.processos:
             linhas.append(
-                (
-                    f"\n**{processo.codigo_processo}** | RC `{processo.numero_rc}`"
-                    f" | {processo.fornecedor}\n"
-                    f"{status_com_emoji(processo.status)} | "
-                    f"**{self.dias_parado(processo)} dia(s)** parado"
-                )
+                f"\n**{processo.codigo_processo}** | RC `{processo.numero_rc}`"
+                f" | {processo.fornecedor}\n"
+                f"{status_com_emoji(processo.status)} | "
+                f"**{self.dias_parado(processo)} dia(s)** parado"
             )
 
         blocos: list[str] = []

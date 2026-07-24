@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, Text
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class HistoricoProcesso(Base):
@@ -42,4 +42,4 @@ class HistoricoProcesso(Base):
         DateTime(timezone=True), nullable=False, default=utcnow
     )
 
-    processo: Mapped["Processo"] = relationship(back_populates="historicos")
+    processo: Mapped[Processo] = relationship(back_populates="historicos")

@@ -55,7 +55,3 @@ class CobrancasTask:
     @executar.before_loop
     async def before_executar(self) -> None:
         await self.bot.wait_until_ready()
-
-    @executar.error
-    async def erro_executar(self, error: Exception) -> None:
-        logger.exception("Loop de cobranças falhou.", exc_info=error)

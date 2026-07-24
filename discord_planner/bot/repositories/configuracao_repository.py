@@ -11,9 +11,7 @@ class ConfiguracaoRepository:
         self.session = session
 
     def get(self, chave: str) -> Configuracao | None:
-        return self.session.scalar(
-            select(Configuracao).where(Configuracao.chave == chave)
-        )
+        return self.session.scalar(select(Configuracao).where(Configuracao.chave == chave))
 
     def get_value(self, chave: str) -> str | None:
         item = self.get(chave)

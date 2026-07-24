@@ -1,10 +1,9 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from bot.services.processo_service import ProcessoService, UsuarioOperacao
 from bot.services.relatorio_service import RelatorioService
 from bot.utils.enums import TipoServico
-
 
 USUARIO = UsuarioOperacao(id="1", nome="Paulo")
 
@@ -46,6 +45,6 @@ def test_dias_parado(session):
         valor="100",
         tipo_servico=TipoServico.HOTEL,
         usuario=USUARIO,
-        agora=datetime.now(timezone.utc) - timedelta(days=3),
+        agora=datetime.now(UTC) - timedelta(days=3),
     )
     assert RelatorioService.dias_parado(processo) >= 3

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
-import os
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -60,9 +59,7 @@ class Settings:
         try:
             return ZoneInfo(self.timezone_name)
         except Exception as exc:
-            raise ConfigurationError(
-                f"Timezone inválido: {self.timezone_name}"
-            ) from exc
+            raise ConfigurationError(f"Timezone inválido: {self.timezone_name}") from exc
 
     @property
     def is_discord_configured(self) -> bool:
@@ -72,9 +69,7 @@ class Settings:
 def get_settings(require_token: bool = False) -> Settings:
     token = os.getenv("DISCORD_TOKEN", "").strip()
     if require_token and not token:
-        raise ConfigurationError(
-            "DISCORD_TOKEN não configurado. Copie .env.example para .env."
-        )
+        raise ConfigurationError("DISCORD_TOKEN não configurado. Copie .env.example para .env.")
 
     database_url = os.getenv(
         "DATABASE_URL",
