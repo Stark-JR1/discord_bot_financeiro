@@ -6,7 +6,8 @@ import discord
 
 from bot.database import SessionLocal
 from bot.services.relatorio_service import RelatorioService
-from bot.views.atendimento_processos import AtendimentoProcessosView
+from bot.utils.embeds import criar_embed_processo
+from bot.views.processo_detalhe import ProcessoDetalheView
 
 
 class ProcessosSelect(discord.ui.Select[Any]):
@@ -17,10 +18,16 @@ class ProcessosSelect(discord.ui.Select[Any]):
         self.owner = owner
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        view = AtendimentoProcessosView(
-            self.owner.bot, self.owner.usuario_id, codigos=[self.values[0]]
+        with SessionLocal() as session:
+            processo = RelatorioService(session).processos.get_by_codigo(self.values[0])
+        if processo is None:
+            await interaction.response.edit_message(content="Processo não encontrado.", view=None)
+            return
+        await interaction.response.edit_message(
+            content=None,
+            embed=criar_embed_processo(processo),
+            view=ProcessoDetalheView(processo.id, self.owner.usuario_id, self.owner.bot),
         )
-        await interaction.response.edit_message(content=view.texto(), view=view)
 
 
 class SelecaoProcessosView(discord.ui.View):

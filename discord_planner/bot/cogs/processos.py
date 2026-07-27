@@ -5,14 +5,14 @@ from discord import app_commands
 from discord.ext import commands
 
 from bot.database import SessionLocal
-from bot.services.permissao_service import AcaoPermissao, PermissaoService
 from bot.services.painel_relatorio_service import atualizar_painel_seguro
+from bot.services.permissao_service import AcaoPermissao, PermissaoService
 from bot.services.processo_service import (
     ProcessoService,
     RegraNegocioError,
     UsuarioOperacao,
 )
-from bot.utils.embeds import historico_para_embed, processo_para_embed
+from bot.utils.embeds import criar_embed_processo, historico_para_embed, processo_para_embed
 from bot.utils.enums import StatusProcesso, TipoServico
 from bot.views.confirmacao import ConfirmacaoView
 from bot.views.processo_detalhe import ProcessoDetalheView
@@ -112,7 +112,7 @@ class ProcessosCog(commands.Cog):
             except RegraNegocioError as exc:
                 await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
                 return
-            embed = processo_para_embed(processo)
+            embed = criar_embed_processo(processo)
         await interaction.response.send_message(
             embed=embed,
             view=ProcessoDetalheView(processo.id, interaction.user.id, self.bot),

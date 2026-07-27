@@ -28,10 +28,12 @@ class PainelRelatorioView(discord.ui.View):
     ) -> None:
         if not await self._permitir(interaction, AcaoPermissao.CONSULTAR):
             return
-        from bot.views.atendimento_processos import AtendimentoProcessosView
+        from bot.views.selecao_processos import SelecaoProcessosView
 
-        view = AtendimentoProcessosView(self.bot, interaction.user.id)
-        await interaction.response.send_message(content=view.texto(), view=view, ephemeral=True)
+        view = SelecaoProcessosView(self.bot, interaction.user.id)
+        await interaction.response.send_message(
+            content="Selecione um processo para atendimento.", view=view, ephemeral=True
+        )
 
     @discord.ui.button(
         label="Atualizar painel", style=discord.ButtonStyle.secondary, custom_id="painel:atualizar"

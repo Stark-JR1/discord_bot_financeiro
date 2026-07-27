@@ -4,12 +4,13 @@ from collections.abc import Sequence
 
 from bot.models.historico import HistoricoProcesso
 from bot.models.processo import Processo
+from bot.services.relatorio_service import RelatorioService
 from bot.utils.datas import formatar_data_hora
 from bot.utils.moeda import formatar_brl
 from bot.utils.presentation import status_com_emoji
 
 
-def processo_para_embed(processo: Processo):
+def criar_embed_processo(processo: Processo):
     import discord
 
     cor = {
@@ -44,6 +45,11 @@ def processo_para_embed(processo: Processo):
         value=processo.criado_por_nome,
         inline=True,
     )
+    embed.add_field(
+        name="Dias parado",
+        value=str(RelatorioService.dias_parado(processo)),
+        inline=True,
+    )
     if processo.observacao:
         embed.add_field(
             name="Observação",
@@ -58,6 +64,10 @@ def processo_para_embed(processo: Processo):
         )
     embed.set_footer(text=f"Última atualização: {formatar_data_hora(processo.updated_at)}")
     return embed
+
+
+# Compatibilidade com os comandos existentes; todos usam o mesmo layout centralizado.
+processo_para_embed = criar_embed_processo
 
 
 def historico_para_embed(
