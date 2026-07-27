@@ -26,7 +26,13 @@ class ProcessosSelect(discord.ui.Select[Any]):
         await interaction.response.edit_message(
             content=None,
             embed=criar_embed_processo(processo),
-            view=ProcessoDetalheView(processo.id, self.owner.usuario_id, self.owner.bot),
+            view=ProcessoDetalheView(
+                processo.id,
+                self.owner.usuario_id,
+                self.owner.bot,
+                status_esperado=processo.status,
+                updated_at_esperado=processo.updated_at,
+            ),
         )
 
 

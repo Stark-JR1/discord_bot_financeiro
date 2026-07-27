@@ -104,19 +104,28 @@ class ProcessosCog(commands.Cog):
 
     @processo.command(name="ver", description="Consulta um processo por código, RC ou PC.")
     async def ver(self, interaction: discord.Interaction, referencia: str) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         if not await _validar_permissao(interaction, AcaoPermissao.CONSULTAR):
             return
         with SessionLocal() as session:
             try:
                 processo = ProcessoService(session).obter(referencia)
             except RegraNegocioError as exc:
-                await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
+                await interaction.edit_original_response(content=f"❌ {exc}", embed=None, view=None)
                 return
             embed = criar_embed_processo(processo)
-        await interaction.response.send_message(
+            processo_id = processo.id
+            status_esperado = processo.status
+            updated_at_esperado = processo.updated_at
+        await interaction.edit_original_response(
             embed=embed,
-            view=ProcessoDetalheView(processo.id, interaction.user.id, self.bot),
-            ephemeral=True,
+            view=ProcessoDetalheView(
+                processo_id,
+                interaction.user.id,
+                self.bot,
+                status_esperado=status_esperado,
+                updated_at_esperado=updated_at_esperado,
+            ),
         )
 
     @processo.command(name="listar", description="Lista processos cadastrados.")

@@ -32,14 +32,14 @@ class AdministracaoCog(commands.Cog):
         description="Mostra o estado das configurações principais.",
     )
     async def status(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         permissoes = PermissaoService()
         if not await permissoes.usuario_pode_interaction(
             interaction,
             AcaoPermissao.ADMINISTRAR,
         ):
-            await interaction.response.send_message(
-                permissoes.mensagem_negada(AcaoPermissao.ADMINISTRAR),
-                ephemeral=True,
+            await interaction.edit_original_response(
+                content=permissoes.mensagem_negada(AcaoPermissao.ADMINISTRAR),
             )
             return
 
@@ -47,16 +47,16 @@ class AdministracaoCog(commands.Cog):
         linhas = [
             "🛠️ **STATUS DA CONFIGURAÇÃO**",
             f"Servidor de teste: {'configurado' if settings.guild_id else 'não configurado'}",
-            f"Canal de relatórios: {'configurado' if settings.canal_relatorios_id else 'não configurado'}",
-            f"Canal de alertas: {'configurado' if settings.canal_alertas_id else 'não configurado'}",
-            f"Cargo administrador: {'configurado' if settings.cargo_admin_id else 'não configurado'}",
+            "Canal de relatórios: "
+            f"{'configurado' if settings.canal_relatorios_id else 'não configurado'}",
+            "Canal de alertas: "
+            f"{'configurado' if settings.canal_alertas_id else 'não configurado'}",
+            "Cargo administrador: "
+            f"{'configurado' if settings.cargo_admin_id else 'não configurado'}",
             f"Cargo operador: {'configurado' if settings.cargo_operador_id else 'não configurado'}",
             f"Cargo consulta: {'configurado' if settings.cargo_consulta_id else 'não configurado'}",
         ]
-        await interaction.response.send_message(
-            "\n".join(linhas),
-            ephemeral=True,
-        )
+        await interaction.edit_original_response(content="\n".join(linhas))
 
 
 async def setup(bot: commands.Bot) -> None:

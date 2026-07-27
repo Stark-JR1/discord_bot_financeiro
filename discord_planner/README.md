@@ -44,6 +44,14 @@ python scripts/healthcheck.py
 python run.py
 ```
 
+O pacote inclui `PyNaCl` para eliminar o aviso de suporte a voz. Voz não é usada
+pelos comandos administrativos. Em versões recentes do discord.py, `davey` é um
+extra opcional de Voice; para recursos de voz completos, use `pip install "discord.py[voice]"`.
+
+Defina `ENABLE_MESSAGE_CONTENT=true` no `.env` quando o bot precisar ler conteúdo,
+anexos ou componentes de mensagens. Habilite também **Message Content Intent** no
+Discord Developer Portal, em *Application → Bot → Privileged Gateway Intents*.
+
 ## Comandos
 
 ```text
@@ -76,6 +84,7 @@ docker compose up -d --build
 ```text
 docs/COMANDOS.md
 docs/INSTALACAO_WINDOWS.md
+docs/CONFIGURACAO.md
 docs/ARQUITETURA.md
 docs/BACKUP_RESTAURACAO.md
 docs/PRODUCAO.md

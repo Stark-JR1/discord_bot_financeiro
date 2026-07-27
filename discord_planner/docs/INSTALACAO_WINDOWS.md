@@ -18,6 +18,9 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+`PyNaCl` é instalado junto com o projeto. Voice não é necessário para o fluxo RC/PC;
+se esse recurso for usado no futuro, a instalação oficial é `pip install "discord.py[voice]"`.
+
 ## 3. Criar configuração
 
 ```powershell

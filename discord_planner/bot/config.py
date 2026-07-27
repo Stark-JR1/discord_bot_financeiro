@@ -33,6 +33,15 @@ def _int(name: str, default: int) -> int:
         raise ConfigurationError(f"{name} deve conter um número inteiro.") from exc
 
 
+def _bool(name: str, default: bool) -> bool:
+    value = os.getenv(name, str(default)).strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ConfigurationError(f"{name} deve ser true ou false.")
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     discord_token: str
@@ -53,6 +62,7 @@ class Settings:
     cargo_admin_id: int | None
     cargo_operador_id: int | None
     cargo_consulta_id: int | None
+    enable_message_content: bool
 
     @property
     def timezone(self) -> ZoneInfo:
@@ -95,6 +105,7 @@ def get_settings(require_token: bool = False) -> Settings:
         cargo_admin_id=_optional_int("CARGO_ADMIN_ID"),
         cargo_operador_id=_optional_int("CARGO_OPERADOR_ID"),
         cargo_consulta_id=_optional_int("CARGO_CONSULTA_ID"),
+        enable_message_content=_bool("ENABLE_MESSAGE_CONTENT", True),
     )
 
     if not 0 <= settings.relatorio_hora <= 23:

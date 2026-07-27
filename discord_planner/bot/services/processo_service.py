@@ -258,6 +258,7 @@ class ProcessoService:
         referencia: str,
         numero_pc: str,
         usuario: UsuarioOperacao,
+        observacao: str | None = None,
         agora: datetime | None = None,
     ) -> Processo:
         processo = self.obter(referencia)
@@ -276,7 +277,8 @@ class ProcessoService:
             usuario,
             anterior,
             AcaoHistorico.PC_REGISTRADA,
-            f"PC {pc} registrada.",
+            f"PC {pc} registrada."
+            + (f" Observação: {observacao.strip()}" if observacao and observacao.strip() else ""),
             momento,
         )
         return processo

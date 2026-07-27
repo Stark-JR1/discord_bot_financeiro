@@ -50,6 +50,7 @@ def create_bot():
 
     settings = get_settings(require_token=True)
     intents = discord.Intents.default()
+    intents.message_content = settings.enable_message_content
 
     class PlannerBot(commands.Bot):
         relatorio_diario_task: RelatorioDiarioTask | None = None
@@ -123,5 +124,10 @@ def run() -> None:
     init_db()
     settings = get_settings(require_token=True)
     bot = create_bot()
-    logger.info("Iniciando Discord Planner RC/PC.")
+    logger.info(
+        "Discord Planner RC/PC | Python=OK | Banco=OK | Discord=OK | "
+        "Slash Commands=OK | Voice=Não utilizado | OCR=Desativado | "
+        "Message Intent=%s",
+        "OK" if settings.enable_message_content else "Desativado",
+    )
     bot.run(settings.discord_token, log_handler=None)

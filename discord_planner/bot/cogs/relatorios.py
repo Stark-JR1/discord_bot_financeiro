@@ -25,23 +25,21 @@ class RelatoriosCog(commands.Cog):
         description="Gera o relatório manual de processos em aberto.",
     )
     async def processos(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
         permissoes = PermissaoService()
         if not await permissoes.usuario_pode_interaction(
             interaction,
             AcaoPermissao.RELATORIO,
         ):
-            await interaction.response.send_message(
-                permissoes.mensagem_negada(AcaoPermissao.RELATORIO),
-                ephemeral=True,
+            await interaction.edit_original_response(
+                content=permissoes.mensagem_negada(AcaoPermissao.RELATORIO),
             )
             return
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
         with SessionLocal() as session:
             blocos = RelatorioService(session).gerar_blocos_texto()
 
         primeiro, *restantes = blocos
-        await interaction.followup.send(primeiro, ephemeral=True)
+        await interaction.edit_original_response(content=primeiro)
         for bloco in restantes:
             await interaction.followup.send(bloco, ephemeral=True)
 

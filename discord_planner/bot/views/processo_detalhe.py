@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -29,7 +30,12 @@ class RegistrarPCModal(discord.ui.Modal, title="Registrar PC"):
         self.view, self.message = view, message
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        await self.view._executar_modal(interaction, self.message, "registrar", str(self.numero_pc))
+        await self.view._executar_modal(
+            interaction,
+            self.message,
+            "registrar",
+            (str(self.numero_pc).strip(), str(self.observacao).strip() or None),
+        )
 
 
 class EditarProcessoModal(discord.ui.Modal, title="Editar processo"):
@@ -76,6 +82,14 @@ class CancelarProcessoModal(discord.ui.Modal, title="Cancelar processo"):
         await self.view._confirmar_modal(interaction, self.message, "cancelar", motivo)
 
 
+@dataclass(frozen=True, slots=True)
+class ProcessoSnapshot:
+    id: int
+    codigo: str
+    status: StatusProcesso
+    updated_at: datetime
+
+
 class ProcessoDetalheView(discord.ui.View):
     """Interface efêmera; somente IDs e o snapshot são mantidos entre callbacks."""
 
@@ -85,18 +99,13 @@ class ProcessoDetalheView(discord.ui.View):
         usuario_id: int,
         bot: discord.Client,
         *,
-        status_esperado: StatusProcesso | None = None,
-        updated_at_esperado: datetime | None = None,
+        status_esperado: StatusProcesso,
+        updated_at_esperado: datetime,
     ) -> None:
         super().__init__(timeout=600)
         self.processo_id = processo_id
         self.usuario_id = usuario_id
         self.bot = bot
-        if status_esperado is None:
-            with SessionLocal() as session:
-                processo = ProcessoService(session).processos.get_by_id(processo_id)
-                status_esperado = processo.status if processo else None
-                updated_at_esperado = processo.updated_at if processo else None
         self.status_esperado = status_esperado
         self.updated_at_esperado = updated_at_esperado
         self._montar_botoes()
@@ -126,9 +135,17 @@ class ProcessoDetalheView(discord.ui.View):
         )
         return False
 
-    def _atual(self) -> Any | None:
+    def _atual(self) -> ProcessoSnapshot | None:
         with SessionLocal() as session:
-            return ProcessoService(session).processos.get_by_id(self.processo_id)
+            processo = ProcessoService(session).processos.get_by_id(self.processo_id)
+            if processo is None:
+                return None
+            return ProcessoSnapshot(
+                id=processo.id,
+                codigo=processo.codigo_processo,
+                status=processo.status,
+                updated_at=processo.updated_at,
+            )
 
     def _conflito(self, processo: Any | None) -> bool:
         return processo is None or (
@@ -149,18 +166,30 @@ class ProcessoDetalheView(discord.ui.View):
     async def _atualizar_mensagem(
         self, message: discord.Message, *, content: str | None = None
     ) -> None:
-        processo = self._atual()
+        with SessionLocal() as session:
+            processo = ProcessoService(session).processos.get_by_id(self.processo_id)
+            if processo is not None:
+                embed = criar_embed_processo(processo)
+                novo = self._nova_view(processo, self.usuario_id, self.bot)
+            else:
+                embed = novo = None
         if processo is None:
             await message.edit(content="Processo não encontrado.", embed=None, view=None)
             return
         await message.edit(
             content=content,
-            embed=criar_embed_processo(processo),
-            view=self._nova_view(processo, self.usuario_id, self.bot),
+            embed=embed,
+            view=novo,
         )
 
     async def _conflito_resposta(self, interaction: discord.Interaction) -> None:
-        processo = self._atual()
+        with SessionLocal() as session:
+            processo = ProcessoService(session).processos.get_by_id(self.processo_id)
+            if processo is not None:
+                embed = criar_embed_processo(processo)
+                novo = self._nova_view(processo, self.usuario_id, self.bot)
+            else:
+                embed = novo = None
         if processo is None:
             await interaction.response.edit_message(
                 content="Processo não encontrado.", embed=None, view=None
@@ -170,16 +199,15 @@ class ProcessoDetalheView(discord.ui.View):
             content=(
                 "Este processo foi alterado por outro usuário. Os dados exibidos foram atualizados."
             ),
-            embed=criar_embed_processo(processo),
-            view=self._nova_view(processo, self.usuario_id, self.bot),
+            embed=embed,
+            view=novo,
         )
 
     async def _confirmar(self, interaction: discord.Interaction, acao: str) -> None:
-        processo = self._atual()
-        if self._conflito(processo):
+        snapshot = self._atual()
+        if self._conflito(snapshot):
             await self._conflito_resposta(interaction)
             return
-        assert processo is not None
         message = interaction.message
         if message is None:
             await interaction.response.send_message(
@@ -277,10 +305,12 @@ class ProcessoDetalheView(discord.ui.View):
                     raise RegraNegocioError("Este processo foi alterado por outro usuário.")
                 assert atual is not None
                 if acao == "registrar":
+                    numero_pc, observacao = valor
                     service.registrar_pc(
                         referencia=atual.codigo_processo,
-                        numero_pc=valor.strip(),
+                        numero_pc=numero_pc,
                         usuario=_usuario(interaction),
+                        observacao=observacao,
                     )
                 else:
                     fornecedor, valor_monetario, tipo, observacao = valor
@@ -315,8 +345,8 @@ class ProcessoDetalheView(discord.ui.View):
     async def registrar(self, interaction: discord.Interaction, _: discord.ui.Button[Any]) -> None:
         if not await self._permitir(interaction, AcaoPermissao.REGISTRAR_PC):
             return
-        processo = self._atual()
-        if self._conflito(processo):
+        snapshot = self._atual()
+        if self._conflito(snapshot):
             await self._conflito_resposta(interaction)
             return
         if interaction.message is None:
@@ -348,9 +378,14 @@ class ProcessoDetalheView(discord.ui.View):
                 "Não foi possível abrir o formulário.", ephemeral=True
             )
             return
-        await interaction.response.send_modal(
-            EditarProcessoModal(self, interaction.message, processo)
-        )
+        with SessionLocal() as session:
+            processo_modal = ProcessoService(session).processos.get_by_id(self.processo_id)
+            if processo_modal is None:
+                await interaction.response.send_message("Processo não encontrado.", ephemeral=True)
+                return
+            await interaction.response.send_modal(
+                EditarProcessoModal(self, interaction.message, processo_modal)
+            )
 
     @discord.ui.button(
         label="Cancelar", style=discord.ButtonStyle.danger, custom_id="detalhe:cancelar"
